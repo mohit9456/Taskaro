@@ -11,8 +11,11 @@ export const getSocket = (): Socket => {
   }
 
   if (!socket) {
-    const socketUrl =
-      process.env.NEXT_PUBLIC_SOCKET_SERVER_URL || "http://localhost:4000";
+    const socketUrl = process.env.NEXT_PUBLIC_SOCKET_SERVER_URL;
+    if (!socketUrl) {
+      console.warn("⚠️ NEXT_PUBLIC_SOCKET_SERVER_URL is not configured.");
+      return null as any;
+    }
 
     socket = io(socketUrl, {
       transports: ["websocket", "polling"],

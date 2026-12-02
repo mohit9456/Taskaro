@@ -44,15 +44,17 @@ export async function createNotificationService({
     // ⚡ Non-blocking live broadcast to Socket.io server
     try {
       const socketServerUrl =
-        process.env.NEXT_PUBLIC_SOCKET_SERVER_URL || "http://localhost:4000";
-      fetch(`${socketServerUrl}/api/broadcast-notification`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: userId.toString(),
-          notification: notif,
-        }),
-      }).catch(() => {});
+        process.env.NEXT_PUBLIC_SOCKET_SERVER_URL || process.env.SOCKET_SERVER_URL;
+      if (socketServerUrl) {
+        fetch(`${socketServerUrl}/api/broadcast-notification`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId: userId.toString(),
+            notification: notif,
+          }),
+        }).catch(() => {});
+      }
     } catch {}
 
     return notif;

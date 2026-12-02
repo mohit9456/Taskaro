@@ -5,6 +5,7 @@ const http = require("http");
 const path = require("path");
 
 const connectDb = require("./config/db");
+const { corsOriginValidator } = require("./config/cors");
 const startNotificationCron = require("./cron/notification.cron.js");
 const startAlarmCron = require("./cron/alarm.cron.js");
 const { initSocketServer, getIO, getChannelRoom } = require("./services/socket.service.js");
@@ -13,22 +14,10 @@ dotenv.config({ path: path.join(__dirname, ".env") });
 
 const app = express();
 
-const allowedOrigins = [
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-  process.env.CLIENT_URL,
-  ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()) : []),
-].filter(Boolean);
-
 // Middlewares
 app.use(
   cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || origin.endsWith(".vercel.app")) {
-        return callback(null, true);
-      }
-      return callback(new Error("Not allowed by CORS"));
-    },
+    origin: corsOriginValidator,
     credentials: true,
   })
 );

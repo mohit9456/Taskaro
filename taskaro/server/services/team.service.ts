@@ -512,10 +512,15 @@ export async function inviteOrgMemberService(
 
   // Generate secure invite token
   const inviteToken = crypto.randomBytes(24).toString("hex");
-  const baseUrl =
+  const baseUrl = (
     process.env.BASE_URL ||
     process.env.NEXTAUTH_URL ||
-    "http://localhost:3000";
+    process.env.NEXT_PUBLIC_HOST ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "")
+  ).replace(/\/$/, "");
+  if (!baseUrl) {
+    throw { status: 500, message: "BASE_URL or NEXTAUTH_URL environment variable is not configured." };
+  }
   const inviteLink = `${baseUrl}/join/team?token=${inviteToken}`;
 
   // Upsert membership: ALWAYS "invited" initially so the user can accept!

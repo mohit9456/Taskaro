@@ -1,6 +1,7 @@
 const { Server } = require("socket.io");
 const TeamMessage = require("../models/TeamMessage");
 const User = require("../models/User");
+const { corsOriginValidator } = require("../config/cors");
 
 let io = null;
 
@@ -29,21 +30,9 @@ function getChannelRoom(data) {
  * Initialize Socket.io on Express HTTP Server
  */
 function initSocketServer(httpServer) {
-  const allowedOrigins = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    process.env.CLIENT_URL,
-    ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()) : []),
-  ].filter(Boolean);
-
   io = new Server(httpServer, {
     cors: {
-      origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin) || origin.endsWith(".vercel.app")) {
-          return callback(null, true);
-        }
-        return callback(new Error("Not allowed by CORS"));
-      },
+      origin: corsOriginValidator,
       credentials: true,
       methods: ["GET", "POST"],
     },
