@@ -85,10 +85,11 @@ export async function resetPasswordService(token, password, cPassword) {
 }
 
 export async function registerUserService(data) {
-  const { name, email, phone, password } = data;
+  const { name, phone, password } = data;
+  const email = data?.email?.trim()?.toLowerCase();
 
   // Step 1: Validate input
-  validateRegisterInput(data);
+  validateRegisterInput({ ...data, email });
 
   await connectToDatabase();
 
@@ -103,7 +104,7 @@ export async function registerUserService(data) {
 
   // Step 4: Create user
   const user = await User.create({
-    name,
+    name: name?.trim(),
     email,
     phone,
     password: hashedPassword,
@@ -124,7 +125,8 @@ export async function registerUserService(data) {
 export async function validateCredentials(email, password) {
   await connectToDatabase();
 
-  const user = await User.findOne({ email });
+  const normalizedEmail = email?.trim()?.toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail });
   if (!user || user.authProvider !== "credentials") {
     return null;
   }
@@ -138,16 +140,17 @@ export async function validateCredentials(email, password) {
 export async function findOrCreateGoogleUser(user) {
   await connectToDatabase();
 
-  let exisitingUser = await User.findOne({ email: user?.email });
+  const normalizedEmail = user?.email?.trim()?.toLowerCase();
+  let exisitingUser = await User.findOne({ email: normalizedEmail });
 
   if (exisitingUser && exisitingUser.authProvider === "credentials") {
-    throw new Error("Use email/password login");
+    throw new Error("OAuthAccountNotLinked");
   }
 
   if (!exisitingUser) {
     exisitingUser = await User.create({
       name: user?.name,
-      email: user?.email,
+      email: normalizedEmail,
       profileImage: user?.image,
       authProvider: "google",
       role: "user",
@@ -168,7 +171,7 @@ export async function updatePasswordService(email, password, cPassword) {
   }
 
   await connectToDatabase();
-  const user = await User.findOne({email});
+  const user = await User.findOne({ email });
 
   if (!user) {
     throw {

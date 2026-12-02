@@ -25,10 +25,16 @@ export async function connectToDatabase() {
             bufferCommands: false,
         };
 
-        cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {
-            console.log('✅ Connected to MongoDB');
-            return mongoose;
-        });
+        cached.promise = mongoose.connect(MONGODB_URI, opts)
+            .then((mongoose) => {
+                console.log('✅ Connected to MongoDB');
+                return mongoose;
+            })
+            .catch((err) => {
+                cached.promise = null; // Reset so next retry can connect cleanly
+                console.error('❌ MongoDB Connection Error:', err.message);
+                throw err;
+            });
     }
 
     cached.conn = await cached.promise;

@@ -13,12 +13,17 @@ export default async function AuthLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
-
-  if (session) {
-    redirect("/dashboard");
+  let session = null;
+  try {
+    session = await auth();
+  } catch {
+    session = null;
   }
 
-  return <>{children}</>;
-}
+    if (session?.user) {
+      redirect("/dashboard");
+    }
+
+    return <>{children}</>;
+  }
 

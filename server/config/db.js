@@ -1,4 +1,10 @@
 const mongoose = require("mongoose");
+const dns = require("dns");
+
+// ⚡ Fix: Force Google DNS to bypass local ISP/WiFi router DNS blocks on MongoDB Atlas SRV records
+try {
+  dns.setServers(["8.8.8.8", "8.8.4.4"]);
+} catch (e) {}
 
 const connectDb = async () => {
   try {

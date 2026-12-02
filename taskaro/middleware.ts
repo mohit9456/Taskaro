@@ -9,10 +9,25 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  const token = await getToken({
+  const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
+  const isHttps =
+    req.nextUrl.protocol === "https:" ||
+    req.headers.get("x-forwarded-proto") === "https";
+
+  let token = await getToken({
     req,
-    secret: process.env.AUTH_SECRET,
+    secret,
+    secureCookie: isHttps,
   });
+
+  // Fallback check in case proxy protocol header differs from cookie prefix
+  if (!token) {
+    token = await getToken({
+      req,
+      secret,
+      secureCookie: !isHttps,
+    });
+  }
 
   // 🔒 Protect secure APIs
   if (path.startsWith("/api/secure")) {

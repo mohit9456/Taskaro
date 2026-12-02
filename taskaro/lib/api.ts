@@ -1,6 +1,9 @@
 import axios, { AxiosRequestConfig } from "axios";
 
-const baseURL = `${process.env.NEXT_PUBLIC_HOST || ""}/api`;
+const baseURL =
+  typeof window !== "undefined"
+    ? "/api"
+    : `${process.env.NEXT_PUBLIC_HOST || ""}/api`;
 
 // Public API client
 export const Api = axios.create({

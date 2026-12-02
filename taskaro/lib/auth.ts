@@ -49,9 +49,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     async signIn({ user, account }: any) {
       if (account?.provider === "google") {
-        const dbUser = await findOrCreateGoogleUser(user);
-        user.id = dbUser._id.toString();
-        user.role = dbUser.role;
+        try {
+          const dbUser = await findOrCreateGoogleUser(user);
+          user.id = dbUser._id.toString();
+          user.role = dbUser.role;
+        } catch (err: any) {
+          if (err?.message === "OAuthAccountNotLinked") {
+            return "/auth/login?error=OAuthAccountNotLinked";
+          }
+          console.error("Google signIn error:", err?.message || err);
+          return false;
+        }
       }
       return true;
     },
@@ -69,9 +77,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
 
     async session({ session, token }: any) {
-      await connectToDatabase();
+      const userId = token?.id || token?.sub;
+      if (userId) {
+        session.user.id = userId;
+        session.user.role = token.role || "user";
+      }
 
-        const userId = token?.id || token?.sub;
+      try {
+        await connectToDatabase();
+
         if (userId) {
           const dbUser = await (User as any).findById(userId).select(
             "name role profileImage about createdAt isPro plan subscriptionExpiresAt"
@@ -89,15 +103,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             (session.user as any).subscriptionExpiresAt = dbUser.subscriptionExpiresAt || null;
           }
         }
+      } catch (err: any) {
+        console.error("Session DB enrichment skipped:", err?.message || err);
+      }
 
-        return session;
-      },
+      return session;
     },
+  },
 
-    pages: {
-      signIn: "/auth/login",
-    },
+  pages: {
+    signIn: "/auth/login",
+  },
 
-    secret: process.env.AUTH_SECRET,
-    trustHost: true,
-  });
+  secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
+  trustHost: true,
+});
