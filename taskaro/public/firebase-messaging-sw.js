@@ -30,6 +30,7 @@ const notifyAllClients = (message) => {
 const postApi = (url, data) => {
   return fetch(url, {
     method: "POST",
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
     },
@@ -48,9 +49,13 @@ messaging.onBackgroundMessage((payload) => {
     console.log("📩 BACKGROUND PAYLOAD:", payload);
 
     // 🔔 SHOW NOTIFICATION
-    self.registration.showNotification(title, {
-      body,
-      icon: "https://www.vyugmetaverse.com/_next/static/media/logo.e286b66d.webp",
+    self.registration.showNotification(title || "⏰ Taskaro Smart Alarm", {
+      body: body || "Time for your scheduled task!",
+      icon: "/Logo3.png",
+      badge: "/Logo3.png",
+      tag: alarmId ? `taskaro-alarm-${alarmId}` : "taskaro-alert",
+      renotify: true,
+      vibrate: upperType === "ALARM_RING" ? [500, 200, 500, 200, 800] : [200, 100, 200],
       data: payload.data,
       requireInteraction: upperType === "ALARM_RING",
       actions:

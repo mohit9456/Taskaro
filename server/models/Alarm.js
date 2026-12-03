@@ -12,6 +12,16 @@ const AlarmSchema = new mongoose.Schema(
       required: true,
     },
 
+    timezone: {
+      type: String,
+      default: "Asia/Kolkata",
+    },
+
+    label: {
+      type: String,
+      default: "Alarm",
+    },
+
     repeat: {
       type: String,
       default: "Everyday",

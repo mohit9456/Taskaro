@@ -59,9 +59,15 @@ export default function CreateAlarm({ onCreated }: CreateAlarmProps) {
 
     try {
       setLoading(true);
+      const userTimezone =
+        typeof Intl !== "undefined"
+          ? Intl.DateTimeFormat().resolvedOptions().timeZone
+          : "Asia/Kolkata";
+
       const payload = {
         label: label.trim() || purpose?.label || "Alarm",
         time,
+        timezone: userTimezone || "Asia/Kolkata",
         repeat,
         customDays: repeat === "Custom" ? customDays : [],
         message: message.trim(),
@@ -88,8 +94,8 @@ export default function CreateAlarm({ onCreated }: CreateAlarmProps) {
     } catch (err: any) {
       setErrorMsg(
         err?.response?.data?.error ||
-          err?.message ||
-          "Failed to schedule smart alarm. Please try again."
+        err?.message ||
+        "Failed to schedule smart alarm. Please try again."
       );
     } finally {
       setLoading(false);
@@ -176,11 +182,10 @@ export default function CreateAlarm({ onCreated }: CreateAlarmProps) {
               key={r}
               type="button"
               onClick={() => setRepeat(r)}
-              className={`py-2 px-3 text-xs font-semibold rounded-xl border transition cursor-pointer ${
-                repeat === r
+              className={`py-2 px-3 text-xs font-semibold rounded-xl border transition cursor-pointer ${repeat === r
                   ? "bg-blue-600 text-white border-blue-600 shadow-xs"
                   : "border-(--color-border) bg-(--hover-card-bg) text-(--color-desc) hover:text-(--color-text)"
-              }`}
+                }`}
             >
               {r}
             </button>
@@ -194,11 +199,10 @@ export default function CreateAlarm({ onCreated }: CreateAlarmProps) {
                 key={day}
                 type="button"
                 onClick={() => toggleDay(day)}
-                className={`w-10 h-8 rounded-lg border text-xs font-bold transition cursor-pointer ${
-                  customDays.includes(day)
+                className={`w-10 h-8 rounded-lg border text-xs font-bold transition cursor-pointer ${customDays.includes(day)
                     ? "bg-blue-600 text-white border-blue-600"
                     : "border-(--color-border) bg-(--hover-card-bg) text-(--color-desc)"
-                }`}
+                  }`}
               >
                 {day}
               </button>

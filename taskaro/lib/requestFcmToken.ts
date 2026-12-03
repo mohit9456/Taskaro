@@ -22,8 +22,14 @@ export const requestFcmToken = async (): Promise<void> => {
   }
 
   try {
+    const registration = await navigator.serviceWorker.register(
+      "/firebase-messaging-sw.js"
+    );
+    await navigator.serviceWorker.ready;
+
     const token = await getToken(messaging, {
       vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
+      serviceWorkerRegistration: registration,
     });
 
     if (token) {
@@ -41,7 +47,7 @@ export const requestFcmToken = async (): Promise<void> => {
           window.indexedDB.deleteDatabase("firebase-installations-database");
           window.indexedDB.deleteDatabase("fcm_token_details_db");
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     // Use warn instead of error to avoid triggering the Turbopack development overlay

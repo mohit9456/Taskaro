@@ -3,60 +3,93 @@ const Alarm = require("../models/Alarm");
 const User = require("../models/User");
 const sendPush = require("../services/push.service");
 
+function getTimeInZone(date, timeZone = "Asia/Kolkata") {
+  try {
+    const timeFormatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    const dayFormatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      weekday: "short",
+    });
+
+    const parts = timeFormatter.formatToParts(date);
+    const hh = parts.find((p) => p.type === "hour")?.value || "00";
+    const mm = parts.find((p) => p.type === "minute")?.value || "00";
+    const normalizedHour = hh === "24" ? "00" : hh;
+
+    return {
+      currentTime: `${normalizedHour}:${mm}`,
+      dayName: dayFormatter.format(date), // "Sun", "Mon", ...
+    };
+  } catch {
+    const hh = date.getHours().toString().padStart(2, "0");
+    const mm = date.getMinutes().toString().padStart(2, "0");
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    return {
+      currentTime: `${hh}:${mm}`,
+      dayName: days[date.getDay()],
+    };
+  }
+}
+
 const startAlarmCron = () => {
-  // every minute
   cron.schedule("* * * * *", async () => {
-    console.log("⏰ Alarm cron running");
+    try {
+      const now = new Date();
+      const activeAlarms = await Alarm.find({ isActive: true }).lean();
+      if (!activeAlarms.length) return;
 
-    const now = new Date();
+      const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-    const currentTime =
-      now.getHours().toString().padStart(2, "0") +
-      ":" +
-      now.getMinutes().toString().padStart(2, "0");
+      for (const alarm of activeAlarms) {
+        const tz = alarm.timezone || "Asia/Kolkata";
+        const { currentTime, dayName } = getTimeInZone(now, tz);
 
-    const today = now.getDay(); // 0 sunday, 1 monday...
-    const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const todayName = DAY_NAMES[today];
+        if (alarm.time !== currentTime) continue;
 
-    const alarms = await Alarm.find({
-      time: currentTime,
-      isActive: true,
-    }).lean();
+        const dayIndex = DAY_NAMES.indexOf(dayName);
 
-    for (const alarm of alarms) {
-      // ✅ WEEKDAYS CHECK (Mon-Fri)
-      if (alarm.repeat === "Weekdays" && (today === 0 || today === 6)) {
-        continue;
+          // Weekdays check (Mon-Fri)
+          if (alarm.repeat === "Weekdays" && (dayIndex === 0 || dayIndex === 6)) {
+            continue;
+          }
+
+          // Custom days check
+          if (alarm.repeat === "Custom") {
+            const customDays = Array.isArray(alarm.customDays) ? alarm.customDays : [];
+            const hasDay =
+              customDays.includes(dayName) ||
+              customDays.includes(dayIndex) ||
+              customDays.includes(String(dayIndex));
+            if (!hasDay) continue;
+          }
+
+          const user = await User.findById(alarm.userId).lean();
+          if (!user?.fcmToken) continue;
+
+          const emoji = alarm.purpose?.emoji || "⏰";
+          const titleText = alarm.label || alarm.purpose?.label || "Smart Alarm";
+          const bodyText = alarm.message || `${emoji} ${titleText} — Tap to open & dismiss`;
+
+          await sendPush({
+            token: user.fcmToken,
+            title: `${emoji} ${titleText}`,
+            body: bodyText,
+            data: {
+              type: "ALARM_RING",
+              alarmId: alarm._id.toString(),
+              clickUrl: "/dashboard/smart-alarm",
+            },
+          });
+        }
+      } catch (err) {
+        console.error("❌ Alarm cron error:", err.message || err);
       }
-
-      // ✅ CUSTOM DAY CHECK (Supports "Mon", "Tue" strings and 0-6 numbers)
-      if (alarm.repeat === "Custom") {
-        const hasDay =
-          alarm.customDays.includes(todayName) ||
-          alarm.customDays.includes(today) ||
-          alarm.customDays.includes(String(today));
-        if (!hasDay) continue;
-      }
-
-      const user = await User.findById(alarm.userId);
-
-      if (!user?.fcmToken) continue;
-
-      await sendPush({
-        token: user.fcmToken,
-        title: "⏰ Alarm",
-        body: `${alarm.purpose?.emoji} ${alarm.purpose?.label} Time`,
-        data: {
-          type: "ALARM_RING",
-          alarmId: alarm._id.toString(),
-          clickUrl: "/dashboard/smart-alarm",
-        },
-      });
-    }
-
-    console.log("✅ Alarm cron done");
-  });
+    });
 };
 
 module.exports = startAlarmCron;

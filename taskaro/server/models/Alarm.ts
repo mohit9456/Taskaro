@@ -20,6 +20,11 @@ const AlarmSchema = new mongoose.Schema(
       required: true, // "HH:mm"
     },
 
+    timezone: {
+      type: String,
+      default: "Asia/Kolkata",
+    },
+
     repeat: {
       type: String,
       enum: ["Everyday", "Weekdays", "Custom", "Once"],

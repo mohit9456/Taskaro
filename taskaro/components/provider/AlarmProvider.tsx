@@ -19,6 +19,7 @@ import {
 } from "@/lib/alarmAudio";
 import AlarmRingModal from "@/app/components/smartAlarm/AlarmRingModal";
 import { AlarmItem } from "@/app/components/smartAlarm/AlarmCard";
+import { requestFcmToken } from "@/lib/requestFcmToken";
 
 interface NextAlarmInfo {
   alarm: AlarmItem;
@@ -112,13 +113,23 @@ export default function AlarmProvider({ children }: { children: React.ReactNode 
     fetchAlarms();
   }, [fetchAlarms]);
 
-  // Request notification permission
+  // Register FCM token automatically when logged in & notification permission granted
+  useEffect(() => {
+    if (session?.user && notificationsGranted) {
+      requestFcmToken();
+    }
+  }, [session?.user, notificationsGranted]);
+
+  // Request notification permission + register Firebase Cloud Messaging for Mobile Background Push
   const requestNotificationPermission = async () => {
     if (typeof window === "undefined" || !("Notification" in window)) return false;
     try {
       const res = await Notification.requestPermission();
       const granted = res === "granted";
       setNotificationsGranted(granted);
+      if (granted) {
+        await requestFcmToken();
+      }
       return granted;
     } catch {
       return false;
@@ -140,18 +151,34 @@ export default function AlarmProvider({ children }: { children: React.ReactNode 
     if (alarm.vibration && typeof navigator !== "undefined" && "vibrate" in navigator) {
       try {
         navigator.vibrate([400, 200, 400, 200, 600]);
-      } catch {}
+      } catch { }
     }
 
-    // 3. Browser Notification
+    // 3. System Notification (ServiceWorker showNotification works on Android Chrome; fallback to new Notification on Desktop)
     if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
-      try {
-        new Notification(`⏰ Wake Up! ${alarm.label || "Smart Alarm"}`, {
-          body: alarm.message || "Time to conquer your scheduled tasks!",
-          icon: "/Logo3.png",
-          requireInteraction: true,
-        });
-      } catch {}
+      const title = `⏰ Wake Up! ${alarm.label || "Smart Alarm"}`;
+      const options: NotificationOptions & { vibrate?: number[] } = {
+        body: alarm.message || "Time to conquer your scheduled tasks!",
+        icon: "/Logo3.png",
+        badge: "/Logo3.png",
+        tag: `taskaro-alarm-${alarm._id}`,
+        requireInteraction: true,
+        vibrate: [400, 200, 400, 200, 600],
+      };
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.ready
+          .then((reg) => reg.showNotification(title, options))
+          .catch(() => {
+            try {
+              new Notification(title, options);
+            } catch { }
+          });
+      } else {
+        try {
+          new Notification(title, options);
+        } catch { }
+      }
     }
   }, []);
 
@@ -219,7 +246,33 @@ export default function AlarmProvider({ children }: { children: React.ReactNode 
       }, 2000);
     }
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        checkAlarms();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    const handleSwMessage = (event: MessageEvent) => {
+      const { type, alarmId } = event.data || {};
+      if (type === "ALARM_RING" && alarmId) {
+        const matched = alarmsRef.current.find((a) => a._id === alarmId);
+        if (matched) triggerAlarm(matched);
+      } else if (type === "STOP_ALARM") {
+        stopAlarmSound();
+        setRingingAlarm(null);
+      }
+    };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("message", handleSwMessage);
+    }
+
     return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.removeEventListener("message", handleSwMessage);
+      }
       if (worker) {
         worker.terminate();
       }
@@ -227,129 +280,129 @@ export default function AlarmProvider({ children }: { children: React.ReactNode 
         clearInterval(fallbackInterval);
       }
     };
-  }, [checkAlarms]);
+}, [checkAlarms, triggerAlarm]);
 
-  // Dismiss Alarm
-  const dismissRingingAlarm = async (alarmId: string) => {
-    stopAlarmSound();
-    setRingingAlarm(null);
+// Dismiss Alarm
+const dismissRingingAlarm = async (alarmId: string) => {
+  stopAlarmSound();
+  setRingingAlarm(null);
 
-    try {
-      await protectedApiPost("/secure/alarm/done", { alarmId });
-      // If it was a "Once" alarm, mark as inactive locally
-      setAlarms((prev) =>
-        prev.map((a) => {
-          if (a._id === alarmId && a.repeat === "Once") {
-            return { ...a, isActive: false };
-          }
-          return a;
-        })
-      );
-    } catch (err) {
-      console.warn("Error marking alarm done:", err);
-    }
-  };
+  try {
+    await protectedApiPost("/secure/alarm/done", { alarmId });
+    // If it was a "Once" alarm, mark as inactive locally
+    setAlarms((prev) =>
+      prev.map((a) => {
+        if (a._id === alarmId && a.repeat === "Once") {
+          return { ...a, isActive: false };
+        }
+        return a;
+      })
+    );
+  } catch (err) {
+    console.warn("Error marking alarm done:", err);
+  }
+};
 
-  // Snooze Alarm
-  const snoozeRingingAlarm = async (alarmId: string, minutes: number) => {
-    stopAlarmSound();
-    setRingingAlarm(null);
+// Snooze Alarm
+const snoozeRingingAlarm = async (alarmId: string, minutes: number) => {
+  stopAlarmSound();
+  setRingingAlarm(null);
 
-    try {
-      await protectedApiPost("/secure/alarm/snooze", {
-        alarmId,
-        snoozeMinutes: minutes,
-      });
-      // Refresh alarms to get the new snoozed time
-      fetchAlarms();
-    } catch (err) {
-      console.warn("Error snoozing alarm:", err);
-    }
-  };
+  try {
+    await protectedApiPost("/secure/alarm/snooze", {
+      alarmId,
+      snoozeMinutes: minutes,
+    });
+    // Refresh alarms to get the new snoozed time
+    fetchAlarms();
+  } catch (err) {
+    console.warn("Error snoozing alarm:", err);
+  }
+};
 
-  // Test Sound
-  const testSound = (soundType = "gentle-chime") => {
-    previewAlarmSound(soundType as any);
-  };
+// Test Sound
+const testSound = (soundType = "gentle-chime") => {
+  previewAlarmSound(soundType as any);
+};
 
-  // Calculate Next Alarm
-  const nextAlarm = useMemo<NextAlarmInfo | null>(() => {
-    const activeList = alarms.filter((a) => a.isActive);
-    if (activeList.length === 0) return null;
+// Calculate Next Alarm
+const nextAlarm = useMemo<NextAlarmInfo | null>(() => {
+  const activeList = alarms.filter((a) => a.isActive);
+  if (activeList.length === 0) return null;
 
-    const now = new Date();
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
-    let bestDiff = Infinity;
-    let bestAlarm: AlarmItem | null = null;
-    let isNextDay = false;
+  let bestDiff = Infinity;
+  let bestAlarm: AlarmItem | null = null;
+  let isNextDay = false;
 
-    for (const a of activeList) {
-      const [h, m] = a.time.split(":").map(Number);
-      const alarmTotalMinutes = h * 60 + m;
+  for (const a of activeList) {
+    const [h, m] = a.time.split(":").map(Number);
+    const alarmTotalMinutes = h * 60 + m;
 
-      let diff = alarmTotalMinutes - currentMinutes;
-      if (diff <= 0) {
-        // Rings tomorrow (add 24h)
-        diff += 24 * 60;
-      }
-
-      if (diff < bestDiff) {
-        bestDiff = diff;
-        bestAlarm = a;
-        isNextDay = alarmTotalMinutes <= currentMinutes;
-      }
+    let diff = alarmTotalMinutes - currentMinutes;
+    if (diff <= 0) {
+      // Rings tomorrow (add 24h)
+      diff += 24 * 60;
     }
 
-    if (!bestAlarm) return null;
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestAlarm = a;
+      isNextDay = alarmTotalMinutes <= currentMinutes;
+    }
+  }
 
-    const diffHours = Math.floor(bestDiff / 60);
-    const diffMins = bestDiff % 60;
-    const relativeText =
-      diffHours > 0
-        ? `in ${diffHours} hr ${diffMins} min`
-        : `in ${diffMins} minutes`;
+  if (!bestAlarm) return null;
 
-    const dayPrefix = isNextDay ? "Tomorrow" : "Today";
-    const formattedTime = `${dayPrefix} at ${bestAlarm.time}`;
+  const diffHours = Math.floor(bestDiff / 60);
+  const diffMins = bestDiff % 60;
+  const relativeText =
+    diffHours > 0
+      ? `in ${diffHours} hr ${diffMins} min`
+      : `in ${diffMins} minutes`;
 
-    return {
-      alarm: bestAlarm,
-      formattedTime,
-      relativeText,
-      diffMinutes: bestDiff,
-    };
-  }, [alarms]);
+  const dayPrefix = isNextDay ? "Tomorrow" : "Today";
+  const formattedTime = `${dayPrefix} at ${bestAlarm.time}`;
 
-  const activeCount = useMemo(() => alarms.filter((a) => a.isActive).length, [alarms]);
+  return {
+    alarm: bestAlarm,
+    formattedTime,
+    relativeText,
+    diffMinutes: bestDiff,
+  };
+}, [alarms]);
 
-  return (
-    <AlarmContext.Provider
-      value={{
-        alarms,
-        loadingAlarms,
-        activeCount,
-        ringingAlarm,
-        audioUnlocked,
-        notificationsGranted,
-        nextAlarm,
-        fetchAlarms,
-        dismissRingingAlarm,
-        snoozeRingingAlarm,
-        testSound,
-        requestNotificationPermission,
-      }}
-    >
-      {children}
+const activeCount = useMemo(() => alarms.filter((a) => a.isActive).length, [alarms]);
 
-      {/* GLOBAL RINGING MODAL */}
-      {ringingAlarm && (
-        <AlarmRingModal
-          alarm={ringingAlarm}
-          onDismiss={dismissRingingAlarm}
-          onSnooze={snoozeRingingAlarm}
-        />
-      )}
-    </AlarmContext.Provider>
-  );
+return (
+  <AlarmContext.Provider
+    value={{
+      alarms,
+      loadingAlarms,
+      activeCount,
+      ringingAlarm,
+      audioUnlocked,
+      notificationsGranted,
+      nextAlarm,
+      fetchAlarms,
+      dismissRingingAlarm,
+      snoozeRingingAlarm,
+      testSound,
+      requestNotificationPermission,
+    }}
+  >
+    {children}
+
+    {/* GLOBAL RINGING MODAL */}
+    {ringingAlarm && (
+      <AlarmRingModal
+        alarm={ringingAlarm}
+        onDismiss={dismissRingingAlarm}
+        onSnooze={snoozeRingingAlarm}
+      />
+    )}
+  </AlarmContext.Provider>
+);
 }
