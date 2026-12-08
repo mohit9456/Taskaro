@@ -635,7 +635,7 @@ export default function ExpensesContent() {
         setFeedback({ type: "success", message: data.message });
         await fetchGroupDetails(activeGroup._id);
       }
-    } catch {}
+    } catch { }
   };
 
   // Confirm 1-Click Settle Up
@@ -804,11 +804,10 @@ export default function ExpensesContent() {
       {/* INLINE FEEDBACK BANNER */}
       {feedback && (
         <div
-          className={`p-3.5 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-2 ${
-            feedback.type === "success"
+          className={`p-3.5 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-2 ${feedback.type === "success"
               ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
               : "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
-          }`}
+            }`}
         >
           <div className="flex items-center gap-2">
             {feedback.type === "success" ? (
@@ -888,13 +887,12 @@ export default function ExpensesContent() {
                 Net Across All Trips
               </p>
               <p
-                className={`text-xl font-black mt-0.5 ${
-                  overallSummary.netOverall > 0
+                className={`text-xl font-black mt-0.5 ${overallSummary.netOverall > 0
                     ? "text-emerald-500"
                     : overallSummary.netOverall < 0
                       ? "text-rose-500"
                       : "text-(--color-text)"
-                }`}
+                  }`}
               >
                 {overallSummary.netOverall >= 0 ? "+" : "-"}₹
                 {Math.abs(overallSummary.netOverall).toLocaleString()}
@@ -940,11 +938,10 @@ export default function ExpensesContent() {
                     setSelectedGroupId(g._id);
                     fetchGroupDetails(g._id);
                   }}
-                  className={`text-left p-4 rounded-2xl border transition-all cursor-pointer space-y-2 ${
-                    isSelected
+                  className={`text-left p-4 rounded-2xl border transition-all cursor-pointer space-y-2 ${isSelected
                       ? "bg-(--card-bg) border-emerald-500 ring-2 ring-emerald-500/20 shadow-md"
                       : "bg-(--card-bg) border-(--color-border) hover:bg-(--hover-card-bg)/60"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -1130,11 +1127,10 @@ export default function ExpensesContent() {
                         <button
                           type="button"
                           onClick={handleToggleSimplifyDebts}
-                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition-colors ${
-                            activeGroup.simplifyDebts !== false
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition-colors ${activeGroup.simplifyDebts !== false
                               ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
                               : "bg-(--hover-card-bg) border-(--color-border) text-(--color-desc)"
-                          }`}
+                            }`}
                           title="Minimize total number of payments between friends"
                         >
                           {activeGroup.simplifyDebts !== false
@@ -1368,11 +1364,10 @@ export default function ExpensesContent() {
                               key={tab.key}
                               type="button"
                               onClick={() => setExpenseFilter(tab.key as any)}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
-                                expenseFilter === tab.key
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${expenseFilter === tab.key
                                   ? "bg-(--color-primary) text-white"
                                   : "text-(--color-desc) hover:text-(--color-text)"
-                              }`}
+                                }`}
                             >
                               {tab.label}
                             </button>
@@ -1403,20 +1398,18 @@ export default function ExpensesContent() {
                           return (
                             <div
                               key={exp._id}
-                              className={`p-4 rounded-2xl border transition-all space-y-2 ${
-                                exp.isSettlement
+                              className={`p-4 rounded-2xl border transition-all space-y-2 ${exp.isSettlement
                                   ? "bg-emerald-500/5 border-emerald-500/25"
                                   : "bg-(--hover-card-bg)/40 border-(--color-border)"
-                              }`}
+                                }`}
                             >
                               <div className="flex items-start justify-between gap-3">
                                 <div className="flex items-start gap-3 min-w-0">
                                   <div
-                                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                                      exp.isSettlement
+                                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${exp.isSettlement
                                         ? "bg-emerald-500/15 text-emerald-500"
                                         : "bg-indigo-500/10 text-indigo-500"
-                                    }`}
+                                      }`}
                                   >
                                     <CatIcon className="w-4 h-4" />
                                   </div>
@@ -1451,11 +1444,10 @@ export default function ExpensesContent() {
 
                                 <div className="flex items-center gap-1.5 shrink-0">
                                   <span
-                                    className={`text-sm font-black mr-1 ${
-                                      exp.isSettlement
+                                    className={`text-sm font-black mr-1 ${exp.isSettlement
                                         ? "text-emerald-500"
                                         : "text-(--color-text)"
-                                    }`}
+                                      }`}
                                   >
                                     {currency}
                                     {exp.amount.toLocaleString()}
@@ -1547,11 +1539,10 @@ export default function ExpensesContent() {
                           category: p.category,
                         }))
                       }
-                      className={`p-2 rounded-xl border text-center cursor-pointer transition-all ${
-                        groupForm.emoji === p.emoji
+                      className={`p-2 rounded-xl border text-center cursor-pointer transition-all ${groupForm.emoji === p.emoji
                           ? "border-emerald-500 bg-emerald-500/10"
                           : "border-(--color-border) bg-(--hover-card-bg)"
-                      }`}
+                        }`}
                     >
                       <div className="text-lg">{p.emoji}</div>
                       <div className="text-[10px] font-bold text-(--color-text) truncate">
@@ -1821,11 +1812,10 @@ export default function ExpensesContent() {
                         key={st.key}
                         type="button"
                         onClick={() => handleSwitchSplitType(st.key as any)}
-                        className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
-                          expenseForm.splitType === st.key
+                        className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${expenseForm.splitType === st.key
                             ? "bg-emerald-600 text-white"
                             : "text-(--color-desc) hover:text-(--color-text)"
-                        }`}
+                          }`}
                       >
                         {st.label}
                       </button>
@@ -1861,11 +1851,10 @@ export default function ExpensesContent() {
                                   : [...prev, m._id]
                               )
                             }
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all flex items-center gap-1.5 ${
-                              checked
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all flex items-center gap-1.5 ${checked
                                 ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
                                 : "bg-(--card-bg) border-(--color-border) text-(--color-desc)"
-                            }`}
+                              }`}
                           >
                             <span>{checked ? "✓" : "+"}</span>
                             <span>{memberNameMap[m._id] || m.name}</span>
@@ -2160,11 +2149,10 @@ export default function ExpensesContent() {
                     setConfirmBusy(false);
                   }
                 }}
-                className={`px-4 py-2 rounded-xl text-white text-xs font-bold cursor-pointer shadow-sm ${
-                  confirmModal.variant === "danger"
+                className={`px-4 py-2 rounded-xl text-white text-xs font-bold cursor-pointer shadow-sm ${confirmModal.variant === "danger"
                     ? "bg-rose-600 hover:bg-rose-700"
                     : "bg-emerald-600 hover:bg-emerald-700"
-                }`}
+                  }`}
               >
                 {confirmBusy ? "Processing..." : confirmModal.confirmLabel}
               </button>
