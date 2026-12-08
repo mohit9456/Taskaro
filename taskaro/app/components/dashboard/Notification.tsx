@@ -19,6 +19,7 @@ import {
   Sparkles,
   Inbox,
   RefreshCw,
+  Wallet,
 } from "lucide-react";
 
 interface NotificationItem {
@@ -188,6 +189,14 @@ export default function Notification() {
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/20">
             <Flame className="w-3 h-3" /> Standup Pulse
+          </span>
+        );
+      case "TRIP_GROUP_ADDED":
+      case "TRIP_EXPENSE_ADDED":
+      case "TRIP_SETTLEMENT":
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/20">
+            <Wallet className="w-3 h-3" /> Trip Split
           </span>
         );
       default:

@@ -29,6 +29,7 @@ import {
   ArrowLeft,
   Globe,
   Bell,
+  Wallet,
 } from "lucide-react";
 
 interface NavItemConfig {
@@ -63,6 +64,13 @@ const coreItems: NavItemConfig[] = [
     label: "Notifications",
     href: "/dashboard/notification",
     icon: Bell,
+  },
+  {
+    key: "expenses",
+    label: "Trip Split",
+    href: "/dashboard/expenses",
+    icon: Wallet,
+    badge: "FREE",
   },
 ];
 
@@ -267,9 +275,16 @@ export default function DashboardSidebar() {
                     <Icon className="w-4 h-4 shrink-0" />
                     <span>{item.label}</span>
                   </div>
-                  {isActive && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    {item.badge && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                        {item.badge}
+                      </span>
+                    )}
+                    {isActive && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />
+                    )}
+                  </div>
                 </Link>
               );
             })}
